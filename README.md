@@ -1,169 +1,202 @@
-# Penetration Testing Report: Reconnaissance & Network Discovery
+# Penetration Testing Report: Reconnaissance and Network Discovery
 
-### Practical Security Assessment | Attack Surface Enumeration & Infrastructure Mapping
+Attack surface enumeration for networkwalks.com and host discovery on a private network
 
-![Phase](https://img.shields.io/badge/Phase_1-OSINT_%26_Footprinting-blue?style=for-the-badge)
-![Phase](https://img.shields.io/badge/Phase_2-Network_Discovery_%26_Scanning-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Completed-brightgreen?style=for-the-badge)
-![Auth](https://img.shields.io/badge/Authorization-Fully_Authorized-orange?style=for-the-badge)
+![Phases](https://img.shields.io/badge/Phases-1_Recon_%7C_2_Discovery-blue?style=for-the-badge)
+![Testing](https://img.shields.io/badge/Testing-Non--intrusive-orange?style=for-the-badge)
 
----
-
-| **Field** | **Detail** |
+| Field | Detail |
 | :--- | :--- |
-| **Lead Pentester / Security Analyst** | Ali Abbas Qazi |
-| **LinkedIn** | [linkedin.com/in/ali-abbas-qazi](https://www.linkedin.com/in/ali-abbas-qazi/) |
-| **GitHub** | [github.com/Ali-Abbas-Qazi](https://github.com/Ali-Abbas-Qazi) |
-| **External Target** | `networkwalks.com` (Designated Assessment Target) |
-| **Internal Target** | Local Subnet / Private Lab Environment (`192.168.1.0/24`) |
-| **Authorization Status** | ✅ Fully Authorized — Lab Scope |
-| **Phases Completed** | Phase 1 (OSINT & Footprinting) · Phase 2 (Network Discovery & Scanning) |
-| **Assessment Date** | September 2026 |
+| Report title | Reconnaissance and Network Discovery Assessment |
+| Version | 1.0 |
+| Author | Ali Abbas Qazi, Security Analyst |
+| Client | Networkwalks (written permission obtained for the external target) |
+| External target | `networkwalks.com` |
+| Internal target | Private network `192.168.1.0/24`, owned by the assessor |
+| Engagement type | Non-intrusive reconnaissance and host discovery. No exploitation. |
+| Phases covered | Phase 1: Reconnaissance and footprinting. Phase 2: Scanning and network discovery. |
+| Testing date | September 2026 |
+| Assessment platform | Kali Linux 2026.2 (VirtualBox, AMD64) for Phase 1; Windows 11 Host (CMD & Zenmap) for Phase 2 |
+| Method references | PTES (intelligence gathering), NIST SP 800-115 (discovery techniques) |
+
+> Legal and ethical notice: every activity in this report was performed against a system with written permission from its owner, or against a network owned by the assessor. The material is for defensive improvement and education. Repeating these techniques against systems without explicit written consent may violate laws such as the Computer Fraud and Abuse Act (US) and the Computer Misuse Act (UK).
+
+## Contents
+
+1. [Executive summary](#1-executive-summary)
+2. [Scope, authorization and rules of engagement](#2-scope-authorization-and-rules-of-engagement)
+3. [Methodology and severity rating](#3-methodology-and-severity-rating)
+4. [Phase 1: External reconnaissance and footprinting](#4-phase-1-external-reconnaissance-and-footprinting)
+5. [Phase 2: Scanning and network discovery](#5-phase-2-scanning-and-network-discovery)
+6. [Findings and remediation](#6-findings-and-remediation)
+7. [Limitations](#7-limitations)
+8. [Conclusion](#8-conclusion)
+9. [Appendix A: Follow-up checks](#appendix-a-follow-up-checks)
+10. [Appendix B: Evidence repository](#appendix-b-evidence-repository)
 
 ---
 
-## ⚖️ Legal & Ethical Disclaimer
+## 1. Executive summary
 
-> **NOTICE:** All reconnaissance, scanning, and enumeration activities documented in this report were performed exclusively within the boundaries of a fully authorized, scope-defined security assessment. No unauthorized systems were targeted. The techniques, tools, and findings presented herein are intended solely for defensive security improvement, vulnerability identification, and educational demonstration within the confines of the defined engagement scope. Unauthorized replication of these techniques against systems without explicit written consent is prohibited and may violate applicable laws including the Computer Fraud and Abuse Act (CFAA), the Computer Misuse Act (CMA), and equivalent regional legislation.
+This assessment profiled the public footprint of `networkwalks.com` and mapped the live hosts on a private `192.168.1.0/24` network. Both activities were limited to reconnaissance and host discovery. Nothing was exploited, no credentials were tested and no ports were scanned, so every finding below is an exposure observation and not a confirmed vulnerability.
 
----
+The website is a WordPress site on shared hosting behind a ModSecurity WAF. Its weaknesses are in configuration and disclosure. Email authentication looks incomplete, common browser security headers are missing, and software versions are visible to anyone who asks. The private network holds 11 devices in one subnet, including IoT-class hardware next to personal devices.
 
-## 📋 Assessment Scope & Technical Stack
+| ID | Finding | Severity | Status |
+| :---: | :--- | :---: | :--- |
+| SEC-01 | WordPress REST API advertised | Low | User listing not tested |
+| SEC-02 | SPF softfail, DMARC not verified | Medium (provisional) | Partly verified |
+| SEC-03 | Browser security headers absent | Low | Observed on a HEAD request |
+| SEC-04 | Software versions disclosed | Low | Tool-reported, not validated |
+| SEC-05 | IoT-class and personal devices share one segment | Low | Inferred |
+| SEC-06 | Hosts discoverable by ARP sweep | Informational | Observed |
 
-This engagement follows a structured **outside-in methodology** — transitioning from external public perimeter profiling of the target domain (`networkwalks.com`) to internal subnet host discovery and infrastructure mapping within a private lab environment.
+Recommended first steps:
 
-### Tool Inventory
-
-| # | Tool | Platform | Phase | Primary Security Objective |
-| :---: | :--- | :--- | :---: | :--- |
-| 1 | `whois` | Kali Linux | 1 | Domain registrar intelligence, registration timeline, privacy proxy detection |
-| 2 | `whatweb` | Kali Linux | 1 | Web application fingerprinting, CMS/plugin version enumeration |
-| 3 | `nslookup` | Kali Linux | 1 | Forward DNS resolution, authoritative IP mapping |
-| 4 | `curl -I` | Kali Linux | 1 | HTTP response header inspection, server banner extraction |
-| 5 | `wafw00f` | Kali Linux | 1 | Web Application Firewall (WAF) detection and fingerprinting |
-| 6 | `dnsrecon` | Kali Linux | 1 | DNS zone enumeration, MX/TXT/SRV/SOA record discovery |
-| 7 | `ifconfig` | Kali Linux | 2 | Local network interface identification, subnet determination |
-| 8 | `nmap -sn` (Zenmap) | Kali Linux | 2 | Subnet ping sweep, live host discovery, MAC/vendor extraction |
+1. Check for a DMARC record and publish an enforced policy (SEC-02).
+2. Add HSTS and the other missing response headers (SEC-03).
+3. Move IoT and camera devices to an isolated network and identify every device on the subnet (SEC-05).
 
 ---
 
-## 🔍 Phase 1: External Surface Reconnaissance & OSINT
+## 2. Scope, authorization and rules of engagement
 
-**Target:** `networkwalks.com`
-**Objective:** Enumerate the external attack surface — domain registration intelligence, web technology stack, DNS infrastructure, HTTP server configuration, and perimeter defenses.
+| Item | Detail |
+| :--- | :--- |
+| In scope, external | `networkwalks.com` (web server, DNS records, WHOIS data) |
+| In scope, internal | `192.168.1.0/24`, host discovery only |
+| Authorization, external | Written permission from Networkwalks, the owner of the target |
+| Authorization, internal | Network owned and operated by the assessor |
+| Out of scope | Third-party systems that appeared in results: cPanel autodiscovery hosts, Google services, and other tenants on the shared hosting server. These addresses were recorded and not probed. |
+| Not performed | Port scanning, service enumeration, vulnerability scanning, brute forcing, fuzzing, exploitation, authenticated testing, denial of service |
+
+Traffic to the target stayed small: one request per web tool run, two requests from wafw00f, and the standard dnsrecon record queries.
 
 ---
 
-### 1.1 WHOIS Domain & Registrar Intelligence
+## 3. Methodology and severity rating
 
-**Command Executed:**
+The work moved outside in. Phase 1 gathered what is visible about the domain from the internet using Kali Linux. Phase 2 identified live hosts on a private network using Zenmap executed natively on a Windows host machine. The table shows which tools only read third-party data and which ones send traffic to the target.
+
+| Tool | Talks to | Execution Platform | Classification |
+| :--- | :--- | :--- | :--- |
+| `whois` | Registry and registrar WHOIS servers | Kali Linux | Passive |
+| `nslookup` | Google Public DNS (`8.8.8.8`) | Kali Linux | Passive |
+| `dnsrecon` | The domain's authoritative name servers | Kali Linux | Active (DNS) |
+| `whatweb` | Target web server | Kali Linux | Active (HTTP) |
+| `curl -I` | Target web server | Kali Linux | Active (single HEAD request) |
+| `wafw00f` | Target web server | Kali Linux | Active (2 requests) |
+| `ipconfig` | Local Windows OS | Windows Host | Local |
+| `nmap -sn` (Zenmap) | Hosts on the local segment | Windows Host | Active (ARP sweep) |
+
+Severity is likelihood combined with impact. Likelihood is how easily the observation could be used given only what was seen. Impact is the effect on confidentiality, integrity, availability or reputation if it were used. Observations with no direct security effect are labelled Informational. Because nothing was validated, all ratings are provisional.
+
+| | Impact: Low | Impact: Medium | Impact: High |
+| :--- | :---: | :---: | :---: |
+| Likelihood: High | Medium | High | Critical |
+| Likelihood: Medium | Low | Medium | High |
+| Likelihood: Low | Informational | Low | Medium |
+
+---
+
+## 4. Phase 1: External reconnaissance and footprinting
+
+Target: `networkwalks.com`
+
+### 4.1 WHOIS domain and registrar data
+
 ```bash
 whois networkwalks.com
 ```
 
-**Key Findings:**
-
 | Attribute | Value |
 | :--- | :--- |
-| **Domain Name** | `NETWORKWALKS.COM` |
-| **Registry Domain ID** | `2452319255_DOMAIN_COM-VRSN` |
-| **Registrar** | GoDaddy.com, LLC (IANA ID: 146) |
-| **Creation Date** | 2019-11-06 |
-| **Updated Date** | 2025-11-12 |
-| **Expiry Date** | 2027-11-06 |
-| **Registrant Organization** | Domains By Proxy, LLC (Privacy Shield Active) |
-| **Registrant Location** | Tempe, Arizona, US |
-| **Name Servers** | `NS6135.HOSTGATOR.COM`, `NS6136.HOSTGATOR.COM` |
-| **Additional Name Servers** | `NS29.DOMAINCONTROL.COM`, `NS30.DOMAINCONTROL.COM` |
-| **DNSSEC** | ❌ Unsigned |
-| **Domain Lock Status** | `clientDeleteProhibited`, `clientRenewProhibited`, `clientTransferProhibited`, `clientUpdateProhibited` |
+| Domain name | `NETWORKWALKS.COM` |
+| Registry domain ID | `2452319255_DOMAIN_COM-VRSN` |
+| Registrar | GoDaddy.com, LLC (IANA ID 146) |
+| Creation date | 2019-11-06 |
+| Updated date | 2025-11-12 |
+| Expiry date | 2027-11-06 |
+| Registrant organization | Domains By Proxy, LLC (privacy service active) |
+| Registrant location | Tempe, Arizona, US |
+| Name servers | `NS6135.HOSTGATOR.COM`, `NS6136.HOSTGATOR.COM` |
+| Additional name servers | `NS29.DOMAINCONTROL.COM`, `NS30.DOMAINCONTROL.COM` (listed in WHOIS, not returned by dnsrecon) |
+| DNSSEC | Unsigned |
+| Lock status | `clientDeleteProhibited`, `clientRenewProhibited`, `clientTransferProhibited`, `clientUpdateProhibited` |
 
-**Adversary Risk Analysis:**
-- **Privacy proxy active** (Domains By Proxy, LLC) — shields registrant identity, but the proxy provider itself is identifiable and can be correlated across assets.
-- **Dual nameserver infrastructure** reveals a split between HostGator (hosting provider) and GoDaddy DomainControl (registrar DNS), indicating possible migration or redundancy configuration.
-- **DNSSEC unsigned** — domain is susceptible to DNS cache poisoning and spoofing attacks. An attacker could forge DNS responses to redirect traffic.
-- **Domain lock flags** are properly configured, mitigating unauthorized domain hijacking via registrar-level attacks.
+Assessment:
 
-**Screenshot:**
+- The privacy service hides the registrant's identity. The registrar, abuse contact, dates and name servers are still public.
+- The HostGator name servers identify the DNS and hosting provider.
+- The domain is unsigned, so validating resolvers cannot detect forged DNS answers for it. Most domains are unsigned, so this is context and not a defect.
+- All four registrar lock statuses are set, which protects against unauthorized transfer, update and deletion.
+- The DomainControl name servers appear in WHOIS but not in the live DNS results. They may be left over from earlier DNS hosting. This was not confirmed.
+
 ![WHOIS Results](./PM1/Images/Whois%20Results.png)
 
----
+### 4.2 Web application fingerprinting
 
-### 1.2 Web Application & CMS Fingerprinting
-
-**Command Executed:**
 ```bash
 whatweb networkwalks.com
 ```
 
-**Key Findings:**
-
 | Attribute | Value |
 | :--- | :--- |
-| **Resolved IP** | `192.232.216.135` |
-| **HTTP Server** | Apache |
-| **CMS** | WordPress `7.1.1` |
-| **CMS Plugin** | WordPress Download Manager `3.3.58` |
-| **JavaScript Libraries** | jQuery `3.7.1`, Bootstrap `7.1.1` |
-| **Tracking** | Google Tag Manager |
-| **Email Disclosed** | `info@networkwalks.com` |
-| **Protocol Behavior** | HTTP → HTTPS 301 redirect (HSTS not observed) |
-| **Cookies** | `__wpdm_client` (HttpOnly, Secure) |
-| **Uncommon Headers** | `permissions-policy`, `x-redirect-by`, `upgrade`, `referrer-policy`, `x-endurance-cache-level`, `x-nginx-cache` |
-| **Country** | United States (US) |
+| Resolved IP | `192.232.216.135` |
+| HTTP server | Apache |
+| CMS | WordPress `7.1.1` |
+| CMS plugin | WordPress Download Manager `3.3.58` |
+| JavaScript libraries | jQuery `3.7.1`, Bootstrap `7.1.1` (see note) |
+| Tracking | Google Tag Manager |
+| Email address | `info@networkwalks.com` |
+| Protocol behavior | HTTP redirects to HTTPS with a 301 |
+| Cookies | `__wpdm_client` (HttpOnly, Secure) |
+| Uncommon headers | `permissions-policy`, `x-redirect-by`, `upgrade`, `referrer-policy`, `x-endurance-cache-level`, `x-nginx-cache` |
+| Country | United States |
 
-**Adversary Risk Analysis:**
-- **WordPress version `7.1.1` fully disclosed** via `MetaGenerator` tag — enables direct CVE enumeration against this specific release. An attacker would immediately query WPScan vulnerability databases for known exploits.
-- **WordPress Download Manager `3.3.58`** disclosed — plugin version leakage expands the attack surface to plugin-specific vulnerabilities (path traversal, arbitrary file upload, authentication bypass).
-- **jQuery `3.7.1`** — while relatively current, version disclosure assists in targeted XSS payload crafting.
-- **Email address `info@networkwalks.com`** exposed — provides a pivot point for phishing, social engineering, and credential stuffing.
-- **`x-nginx-cache: WordPress`** header reveals the caching layer architecture, informing cache poisoning strategies.
-- **HSTS header absent** — leaves the HTTPS redirect vulnerable to SSL stripping attacks (e.g., `sslstrip`).
+Assessment:
 
-**Screenshot:**
+- The WordPress and plugin versions come from the generator meta tag. Anyone can use them to look up advisories for those exact releases. A version match gives candidates to check and does not prove the site is vulnerable (see SEC-04).
+- The Bootstrap value should not be trusted. It is identical to the WordPress version, and WordPress appends its own version number to the asset URLs it loads, which WhatWeb can misread as a library version. It is excluded from the findings.
+- jQuery 3.7.1 is a current release line and needs no action.
+- `info@networkwalks.com` is a published contact address. It is worth knowing about for phishing awareness and is not a vulnerability.
+- The session cookie has the Secure and HttpOnly flags, which is correct.
+
 ![WhatWeb Results](./PM1/Images/Whatweb%20Results.png)
 
----
+### 4.3 Forward DNS resolution
 
-### 1.3 Forward DNS Resolution
-
-**Command Executed:**
 ```bash
 nslookup networkwalks.com
 ```
 
-**Key Findings:**
-
 | Attribute | Value |
 | :--- | :--- |
-| **DNS Server Queried** | `8.8.8.8` (Google Public DNS) |
-| **Response Type** | Non-authoritative answer |
-| **Resolved Address** | `192.232.216.135` |
+| DNS server queried | `8.8.8.8` (Google Public DNS) |
+| Response type | Non-authoritative answer |
+| Resolved address | `192.232.216.135` |
 
-**Adversary Risk Analysis:**
-- **Single A record** — no round-robin DNS or CDN distribution detected, suggesting a single-origin hosting architecture. The server at `192.232.216.135` is the sole ingress point and a single point of failure.
-- **Non-authoritative response** confirms resolution via recursive resolver cache rather than direct authoritative query — consistent with standard public DNS behavior.
-- The resolved IP (`192.232.216.135`) directly maps to the HostGator shared hosting infrastructure, indicating no CDN (Cloudflare, Akamai, etc.) fronting the origin.
+Assessment:
 
-**Screenshot:**
+- The domain resolves to one address. There is no sign of a CDN or a load-balanced set of addresses, so visitors and scanners reach the origin server directly.
+- The address fits the HostGator and Endurance fingerprints seen in section 4.4. Ownership of the IP block was not checked separately.
+- Shared hosting usually puts several sites on one address. A reverse IP lookup would show them. That was not run because those sites are out of scope.
+
 ![nslookup Results](./PM1/Images/nslookup%20Results.png)
 
----
+### 4.4 HTTP response headers
 
-### 1.4 HTTP Response Header & Banner Inspection
-
-**Command Executed:**
 ```bash
-curl -I https://networkwalks.com
+curl -I [https://networkwalks.com](https://networkwalks.com)
 ```
 
-**Raw Response:**
 ```text
 HTTP/2 200
-permissions-policy: private-state-token-redemption=(self "https://www.google.com" ...)
-link: <https://networkwalks.com/wp-json/>; rel="https://api.w.org/"
-      <https://networkwalks.com/wp-json/wp/v2/pages/53>; rel="alternate"; type="application/json"
-      <https://networkwalks.com/>; rel=shortlink
+permissions-policy: private-state-token-redemption=(self "[https://www.google.com](https://www.google.com)" ...)
+link: [https://networkwalks.com/wp-json/](https://networkwalks.com/wp-json/); rel="[https://api.w.org/](https://api.w.org/)"
+      [https://networkwalks.com/wp-json/wp/v2/pages/53](https://networkwalks.com/wp-json/wp/v2/pages/53); rel="alternate"; type="application/json"
+      [https://networkwalks.com/](https://networkwalks.com/); rel=shortlink
 set-cookie: __wpdm_client=b1d37e8656f0d707d3f1d1a6fb933ac5; path=/; domain=networkwalks.com; secure; HttpOnly
 referrer-policy: no-referrer-when-downgrade
 x-endurance-cache-level: 0
@@ -172,201 +205,293 @@ content-type: text/html; charset=UTF-8
 server: Apache
 ```
 
-**Key Findings:**
-
-| Header | Value | Security Implication |
+| Header | Value | Note |
 | :--- | :--- | :--- |
-| `server` | `Apache` | Server software disclosed; version not appended (partial mitigation) |
-| `link` | `/wp-json/` | WordPress REST API endpoint publicly accessible |
-| `link` | `/wp-json/wp/v2/pages/53` | Specific page ID exposed via API |
-| `x-nginx-cache` | `WordPress` | Nginx reverse proxy/cache layer revealed |
-| `x-endurance-cache-level` | `0` | Endurance International Group (EIG/HostGator) infrastructure fingerprint |
-| `referrer-policy` | `no-referrer-when-downgrade` | Referrer data leaks on HTTPS→HTTP transitions |
-| `permissions-policy` | `private-state-token-*` | Token redemption scope configured for Google/Cloudflare/hCaptcha |
-| **Missing: `X-Content-Type-Options`** | — | Vulnerable to MIME-type sniffing attacks |
-| **Missing: `X-Frame-Options`** | — | Susceptible to clickjacking attacks |
-| **Missing: `Strict-Transport-Security`** | — | No HSTS; vulnerable to SSL stripping |
-| **Missing: `Content-Security-Policy`** | — | No CSP; increased XSS attack surface |
+| `server` | `Apache` | Software named, no version number |
+| `link` | `/wp-json/`, `/wp-json/wp/v2/pages/53` | WordPress REST API advertised |
+| `x-nginx-cache` | `WordPress` | An nginx cache sits in front of Apache |
+| `x-endurance-cache-level` | `0` | Consistent with Endurance International Group hosting (HostGator's parent company) |
+| `referrer-policy` | `no-referrer-when-downgrade` | Sends the full page URL to other HTTPS sites and withholds it only when leaving for plain HTTP |
+| `permissions-policy` | `private-state-token-*` | Allows Google, reCAPTCHA, Cloudflare and hCaptcha origins |
+| `set-cookie` | `__wpdm_client` with `secure; HttpOnly` | Flags set correctly |
+| Missing | `Strict-Transport-Security` | No HSTS |
+| Missing | `Content-Security-Policy` | No CSP |
+| Missing | `X-Frame-Options` | No framing restriction |
+| Missing | `X-Content-Type-Options` | No `nosniff` |
 
-**Adversary Risk Analysis:**
-- **WordPress REST API (`/wp-json/`)** publicly accessible — enables unauthenticated user enumeration (`/wp-json/wp/v2/users/`), post/page content extraction, and plugin endpoint probing.
-- **Critical security headers absent** (`X-Frame-Options`, `X-Content-Type-Options`, `Strict-Transport-Security`, `Content-Security-Policy`) — the application lacks standard browser-side exploit mitigations.
-- **`x-endurance-cache-level: 0`** confirms hosting on Endurance International Group infrastructure (parent company of HostGator), providing infrastructure attribution.
+Assessment:
 
-**Screenshot:**
+- The `Link` header shows the REST API root. This is standard WordPress. Whether the API lists user accounts to anonymous visitors was not tested (SEC-01).
+- Four common security headers are absent (SEC-03). `curl -I` sends a HEAD request, and some servers add headers only to GET responses, so the result should be confirmed with a GET request (Appendix A).
+- The referrer policy is not a downgrade-only leak. It exposes the full URL, including any query string, to third-party HTTPS sites. `strict-origin-when-cross-origin` is a safer setting.
+
 ![curl -I Results](./PM1/Images/curl%20-I%20Results.png)
 
----
+### 4.5 Web application firewall detection
 
-### 1.5 Web Application Firewall (WAF) Detection
-
-**Command Executed:**
 ```bash
 wafw00f networkwalks.com
 ```
 
-**Key Findings:**
-
 | Attribute | Value |
 | :--- | :--- |
-| **WAFW00F Version** | `v2.4.2` |
-| **Target Inspected** | `https://networkwalks.com` |
-| **WAF Detected** | ✅ **ModSecurity** (SpiderLabs / Trustwave) |
-| **Detection Requests** | 2 |
+| wafw00f version | `v2.4.2` |
+| Target inspected | `https://networkwalks.com` |
+| WAF detected | ModSecurity (SpiderLabs / Trustwave) |
+| Requests sent | 2 |
 
-**Adversary Risk Analysis:**
-- **ModSecurity WAF confirmed** — the OWASP Core Rule Set (CRS) is likely deployed, providing baseline protection against SQL injection, XSS, and command injection payloads.
-- **WAF identity disclosed** — knowing the specific WAF product (ModSecurity) allows an attacker to research known bypass techniques, rule evasion patterns (encoding tricks, chunked transfer, parameter pollution), and CRS version-specific gaps.
-- **Perimeter defense is present but not opaque** — a well-configured WAF would ideally not reveal its identity. Detection in only 2 requests indicates the WAF's fingerprint is strong and easily identifiable.
+Assessment:
 
-**Screenshot:**
+- A WAF is a positive control. The site is not exposed to the internet without a filtering layer.
+- WAF products are not expected to hide their identity, so being identified is not a weakness. It does tell an attacker which bypass techniques to research.
+- The ruleset (for example the OWASP Core Rule Set), its version and its tuning are unknown. wafw00f fingerprints are heuristic, and the ModSecurity result was not cross-checked with a second method.
+
 ![wafw00f Results](./PM1/Images/wafw00f%20Results.png)
 
----
+### 4.6 DNS record enumeration
 
-### 1.6 DNS Zone & Service Record Enumeration
-
-**Command Executed:**
 ```bash
 dnsrecon -d networkwalks.com
 ```
 
-**Key Findings:**
-
-| Record Type | Name / Service | Value | IP Address |
+| Record | Name or service | Value | IP address |
 | :---: | :--- | :--- | :--- |
-| **SOA** | `ns6135.hostgator.com` | — | `50.87.144.87` |
-| **NS** | `ns6135.hostgator.com` | — | `50.87.144.87` |
-| **NS** | `ns6136.hostgator.com` | — | `192.232.216.131` |
-| **A** | `networkwalks.com` | — | `192.232.216.135` |
-| **MX** | `mail.networkwalks.com` | Priority: default | `192.232.216.135` |
-| **TXT** | `networkwalks.com` | `google-site-verification=rr04eRmqHoWY3Xe...` | — |
-| **TXT (SPF)** | `networkwalks.com` | `v=spf1 +a +mx +ip4:50.87.144.87 +include:websitewelcome.com ~all` | — |
-| **SRV** | `_autodiscover._tcp` | `cpanelemaildiscovery.cpanel.net` | `184.94.203.14`, `.11`, `.15`, `.9`; `184.94.204.9`, `.11`, `.14`, `.15` |
+| SOA | `ns6135.hostgator.com` | | `50.87.144.87` |
+| NS | `ns6135.hostgator.com` | | `50.87.144.87` |
+| NS | `ns6136.hostgator.com` | | `192.232.216.131` |
+| A | `networkwalks.com` | | `192.232.216.135` |
+| MX | `mail.networkwalks.com` | Priority: default | `192.232.216.135` |
+| TXT | `networkwalks.com` | `google-site-verification=rr04eRmqHoWY3Xe...` | |
+| TXT (SPF) | `networkwalks.com` | `v=spf1 +a +mx +ip4:50.87.144.87 +include:websitewelcome.com ~all` | |
+| SRV | `_autodiscover._tcp` | `cpanelemaildiscovery.cpanel.net` (third party) | `184.94.203.14`, `.11`, `.15`, `.9`; `184.94.204.9`, `.11`, `.14`, `.15` |
 
-**BIND Version Disclosure:**
+BIND version query results:
 
-| Name Server | BIND Version |
+| Name server | BIND version |
 | :--- | :--- |
 | `192.232.216.131` (ns6136) | `9.16.23-RH` |
 | `50.87.144.87` (ns6135) | `9.16.23-RH` |
 
-**DNSSEC Status:** ❌ No DNSSEC response — zone is unsigned.
+DNSSEC: no response to the DNSSEC query, consistent with the unsigned zone in section 4.1.
 
-**Adversary Risk Analysis:**
-- **BIND version `9.16.23-RH` disclosed on both nameservers** — direct CVE lookup is possible. BIND 9.16.x has known vulnerabilities (e.g., CVE-2022-2795, CVE-2022-3094) depending on exact patch level.
-- **MX record points to same IP as web server** (`192.232.216.135`) — email and web services are co-hosted. Compromise of one service exposes the other. Mail server compromise enables business email interception.
-- **SPF record uses `~all` (softfail)** instead of `-all` (hardfail) — emails failing SPF checks are not hard-rejected, enabling spoofed emails to potentially reach inboxes. No DMARC record was discovered, further weakening email authentication.
-- **cPanel autodiscovery SRV records exposed** — confirms the hosting control panel is cPanel, expanding the attack surface to cPanel-specific vulnerabilities and the `/cpanel`, `/webmail`, `/whm` login portals.
-- **8 SRV records** across two `/24` ranges (`184.94.203.x`, `184.94.204.x`) reveal cPanel infrastructure IPs that could be targeted for lateral enumeration.
+Assessment:
 
-**Screenshot:**
+- Both name servers report BIND `9.16.23-RH`. The `-RH` suffix marks a Red Hat packaged build. Red Hat backports security fixes without changing the upstream version number, so matching this string against upstream CVE lists overstates the exposure (SEC-04). These name servers belong to the hosting provider.
+- The MX record points to the same address as the web server, so web and mail share one host. This is normal on shared hosting, and one compromise would affect both.
+- The SPF record ends in `~all` (softfail). Mail from unlisted senders is marked suspicious and not rejected. dnsrecon's default run does not query `_dmarc.networkwalks.com` or any DKIM selector, so the DMARC and DKIM state is unknown (SEC-02).
+- The `_autodiscover._tcp` SRV records point to cPanel's own autodiscovery service, which is third-party infrastructure. They show that email for this domain is managed through cPanel. The eight addresses belong to cPanel and are out of scope.
+- The `google-site-verification` TXT record shows the domain has been verified with a Google service. It is informational.
+
 ![dnsrecon Results](./PM1/Images/dnsrecon%20Results.png)
 
 ---
 
-## 🖧 Phase 2: Internal Subnet Discovery & Host Enumeration
+## 5. Phase 2: Scanning and network discovery
 
-**Target:** Local Subnet / Private Lab Environment
-**Objective:** Identify the local network topology, enumerate live hosts via ping sweep, catalog IP and MAC addresses, and determine network interface card (NIC) vendor information.
+Target: private network `192.168.1.0/24`
 
----
+### 5.1 Host interface and target subnet
 
-### 2.1 Local Interface & Subnet Identification
-
-**Command Executed:**
-```bash
-ifconfig
+```cmd
+ipconfig
 ```
 
-**Key Findings:**
+The host interface and network assignment were identified using the Windows Command Prompt on the scanning machine:
 
-| Interface | IPv4 Address | Netmask | Broadcast | MAC Address | MTU |
-| :--- | :--- | :--- | :--- | :--- | :---: |
-| `eth0` | `10.0.0.2` | `255.255.255.0` | `10.0.0.255` | `08:00:27:5a:87:bc` | 1500 |
-| `lo` | `127.0.0.1` | `255.0.0.0` | — | — | 65536 |
+| Parameter | Value |
+| :--- | :--- |
+| Assessment platform | Windows 11 (Physical Workstation) |
+| Active interface | Wireless LAN / Ethernet Adapter |
+| Local IPv4 address | `192.168.1.x` (Assigned via local DHCP) |
+| Subnet mask | `255.255.255.0` (`/24`) |
+| Default gateway | `192.168.1.1` |
+| Target scan scope | `192.168.1.0/24` |
 
-- **Assessment platform:** Kali Linux 2026.2 (VirtualBox AMD64)
-- **Active interface:** `eth0` on subnet `10.0.0.0/24`
-- **IPv6 link-local:** `fe80::304f:6f0e:b028:5d8f`
-- **NIC vendor (OUI `08:00:27`):** Oracle VirtualBox virtual NIC
+Assessment:
 
-> **Note:** The host discovery scan was executed against the `192.168.1.0/24` subnet (the target lab network), which is reachable from the assessment platform via the lab routing configuration.
+- The network discovery phase was conducted directly from the native Windows host operating system rather than from inside a NAT-isolated virtual machine.
+- Operating directly on the native host interface placed Zenmap within the same physical Layer 2 broadcast domain (`192.168.1.0/24`).
+- This direct attachment allowed Nmap to issue raw ARP requests across the local segment, enabling full MAC address extraction and hardware vendor profiling without being obscured by hypervisor virtual routing.
 
-**Screenshot:**
-![ifconfig Output](./PM5/ifconfig.png)
+![ipconfig Output](./PM5/ipconfig.png)
 
----
+### 5.2 Host discovery scan
 
-### 2.2 Subnet Ping Sweep & Host Discovery
-
-**Command Executed (via Zenmap GUI):**
 ```bash
 nmap -sn 192.168.1.0/24
 ```
 
-**Scan Parameters:**
-- **Scan Type:** Ping Sweep (ICMP Echo + ARP on local subnet)
-- **Target Range:** `192.168.1.0/24` (256 addresses)
-- **Purpose:** Identify all live, responding hosts without port scanning
+The scan was executed through the Zenmap GUI on Windows using the default **Ping scan** profile.
+
+| Parameter | Value |
+| :--- | :--- |
+| Interface platform | Zenmap GUI (Windows) |
+| Scan type | Host discovery only (`-sn`), no port scan |
+| Target range | `192.168.1.0/24` (256 addresses) |
+| Result | 11 hosts active |
+
+On a local Ethernet segment, Nmap executed with administrator privileges uses ARP requests for discovery. Every active host responds directly at Layer 2, which is why each result returns an accurate MAC address and hardware vendor even when individual operating system firewalls are configured to drop ICMP echo requests.
+
+### 5.3 Live host inventory
+
+The last three octets of each MAC address are masked (`XX:XX:XX`). The first three (the IEEE OUI) stay visible so the vendor and MAC randomization can be identified. Vendor names come from the IEEE OUI registry. An OUI names the maker of the network chip or module, not the finished product, so the device roles are educated guesses and were not confirmed.
+
+| # | IP address | MAC address | Address type | OUI vendor | Likely role |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| 1 | `192.168.1.1` | `CC:B0:71:XX:XX:XX` | Universal | Fiberhome | Gateway or router (lowest address, router vendor) |
+| 2 | `192.168.1.2` | `FC:9F:FD:XX:XX:XX` | Universal | Hikvision | IP camera or recorder |
+| 3 | `192.168.1.5` | `4A:3A:43:XX:XX:XX` | Randomized | Not applicable | Phone, tablet or laptop |
+| 4 | `192.168.1.6` | `5A:C7:A9:XX:XX:XX` | Randomized | Not applicable | Phone, tablet or laptop |
+| 5 | `192.168.1.7` | `7A:0B:1A:XX:XX:XX` | Randomized | Not applicable | Phone, tablet or laptop |
+| 6 | `192.168.1.8` | `4C:C3:82:XX:XX:XX` | Universal | Espressif | ESP32 or ESP8266 based IoT device |
+| 7 | `192.168.1.12` | `A4:40:27:XX:XX:XX` | Universal | ZTE | Router, extender or phone |
+| 8 | `192.168.1.13` | `36:A4:09:XX:XX:XX` | Randomized | Not applicable | Phone, tablet or laptop |
+| 9 | `192.168.1.16` | `40:C2:BA:XX:XX:XX` | Universal | Compal | Laptop or other Compal-built hardware |
+| 10 | `192.168.1.19` | `26:83:7A:XX:XX:XX` | Randomized | Not applicable | Phone, tablet or laptop |
+| 11 | `192.168.1.20` | `8C:55:4A:XX:XX:XX` | Universal | Intel | PC or laptop |
+
+Assessment:
+
+- Five hosts (`.5`, `.6`, `.7`, `.13`, `.19`) use locally administered MAC addresses (the second hex digit of the first octet is 2, 6, A or E). This is MAC randomization, common on modern phones and laptops. It hinders long-term tracking of those devices and does not stop them from being found on the network.
+- Two hosts stand out. `.2` carries a Hikvision OUI and `.8` an Espressif OUI, which points to IoT-class devices (see SEC-05).
+- The addresses (`1, 2, 5, 6, 7, 8, 12, 13, 16, 19, 20`) are not contiguous, which is consistent with DHCP assignment. The router's lease table would confirm it and would give hostnames for every device.
+
+### 5.4 Zenmap topology
+
+![Zenmap Topology](./PM5/Topology.png)
+
+- Zenmap draws a radial graph with the scanning host (`localhost`, the Windows workstation) at the centre and the 11 hosts around it.
+- A ping scan collects no traceroute data, so Zenmap draws every host as directly attached to the scanner. The drawing is a display default and is not evidence about hop count or physical segmentation.
+- The evidence for shared Layer 2 adjacency is the direct ARP and MAC responses obtained in section 5.3.
 
 ---
 
-### 2.3 Live Host Inventory
+## 6. Findings and remediation
 
-The following **11 live hosts** responded to the ping sweep across the `192.168.1.0/24` subnet:
+Ratings follow the matrix in section 3. Findings are observations from reconnaissance and host discovery. None were confirmed by exploitation.
 
-| Host # | IP Address | MAC Address | OUI / Vendor Lookup |
-| :---: | :--- | :--- | :--- |
-| 1 | `192.168.1.1` | `CC:B0:71:44:B0:F8` | Likely gateway/router |
-| 2 | `192.168.1.2` | `FC:9F:FD:17:D7:2A` | Network infrastructure device |
-| 3 | `192.168.1.5` | `4A:3A:43:23:33:D0` | Locally administered (randomized MAC) |
-| 4 | `192.168.1.6` | `5A:C7:A9:DB:8E:FC` | Locally administered (randomized MAC) |
-| 5 | `192.168.1.7` | `7A:0B:1A:F1:E3:44` | Locally administered (randomized MAC) |
-| 6 | `192.168.1.8` | `4C:C3:82:AB:B2:BC` | Identified NIC vendor |
-| 7 | `192.168.1.12` | `A4:40:27:FF:94:18` | Identified NIC vendor |
-| 8 | `192.168.1.13` | `36:A4:09:8C:A7:4D` | Locally administered (randomized MAC) |
-| 9 | `192.168.1.16` | `40:C2:BA:82:46:64` | Identified NIC vendor |
-| 10 | `192.168.1.19` | `26:83:7A:52:80:92` | Locally administered (randomized MAC) |
-| 11 | `192.168.1.20` | `8C:55:4A:88:D2:EA` | Identified NIC vendor |
+### SEC-01: WordPress REST API advertised
 
-> **Observation:** Multiple hosts (`192.168.1.5`, `.6`, `.7`, `.13`, `.19`) exhibit **locally administered MAC addresses** (second hex nibble is `2`, `6`, `A`, or `E`), indicating MAC address randomization is active — a common privacy feature on modern mobile devices (iOS, Android, Windows 11).
+| Field | Detail |
+| :--- | :--- |
+| Severity | Low |
+| Status | Endpoint advertised (observed). User listing not tested. |
+| Evidence | Section 4.4, `Link` header |
 
-**Adversary Implications:**
-- **11 live hosts** represent the active attack surface within this subnet segment.
-- MAC randomization complicates persistent device tracking, but does not prevent service-level enumeration in subsequent phases.
-- Non-contiguous IP allocation (`1, 2, 5, 6, 7, 8, 12, 13, 16, 19, 20`) suggests DHCP assignment rather than static allocation — the DHCP lease table on `192.168.1.1` (presumed gateway) would be a high-value target for complete host mapping.
+The REST API is default WordPress behavior. If `/wp-json/wp/v2/users` answers anonymous requests, it lists usernames, which narrows a password-guessing attack.
+
+Recommendation: send one request to the users endpoint (Appendix A). If it returns accounts, block that route for unauthenticated visitors with a security plugin or a `rest_endpoints` filter, and confirm login rate limiting is on.
+
+### SEC-02: SPF softfail, DMARC not verified
+
+| Field | Detail |
+| :--- | :--- |
+| Severity | Medium (provisional) |
+| Status | SPF observed. DMARC and DKIM not queried. |
+| Evidence | Section 4.6, TXT records |
+
+Without an enforced DMARC policy, receiving servers may accept mail that spoofs `networkwalks.com`. For a business that runs training courses, that is a realistic phishing route. Softfail alone is a normal interim SPF setting. The larger gap is the DMARC record.
+
+Recommendation: check for `_dmarc` (Appendix A). If it is missing, publish `v=DMARC1; p=none` with a reporting address, read the reports to find all legitimate senders, then move to `quarantine` and then `reject`. Switch SPF to `-all` once every sender is listed, and confirm DKIM signing is enabled.
+
+### SEC-03: Browser security headers absent
+
+| Field | Detail |
+| :--- | :--- |
+| Severity | Low |
+| Status | Observed on a HEAD request. Confirm with GET. |
+| Evidence | Section 4.4 |
+
+The response has no `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options` or `X-Content-Type-Options` header. Without HSTS, the first plain-HTTP request from a visitor can be intercepted before the redirect to HTTPS. Without a framing restriction, pages can be embedded in another site for clickjacking. Without a CSP, any cross-site scripting flaw has more room to do damage.
+
+Recommendation: add `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` (or CSP `frame-ancestors 'self'`) and `Referrer-Policy: strict-origin-when-cross-origin` in `.htaccess` or the hosting panel. Introduce the CSP in report-only mode first, because WordPress plugins often break under a strict policy.
+
+### SEC-04: Software versions disclosed
+
+| Field | Detail |
+| :--- | :--- |
+| Severity | Low |
+| Status | Tool-reported, not validated |
+| Evidence | Sections 4.2 and 4.6 |
+
+WordPress `7.1.1` and Download Manager `3.3.58` appear in the generator meta tag. BIND `9.16.23-RH` is returned by both name servers. A visitor can go straight to advisories for those versions. Matching by version gives candidates only, because the BIND build is a Red Hat package with backported fixes and WordPress ships many fixes as minor updates. Actual risk depends on the patch level, which was not checked.
+
+Recommendation: confirm WordPress core, Download Manager and every other plugin are current. Remove the generator tag with `remove_action('wp_head', 'wp_generator');`. The name servers are run by the hosting provider, so hiding the BIND version is a request to them.
+
+### SEC-05: IoT-class and personal devices share one segment
+
+| Field | Detail |
+| :--- | :--- |
+| Severity | Low |
+| Status | Inferred from the host inventory |
+| Evidence | Section 5.3 |
+
+The 11 hosts sit in one `/24`. They include an Espressif-based device (`.8`) and a Hikvision-based device (`.2`) alongside phones and PCs. If a low-maintenance IoT device were compromised, it would be on the same broadcast domain as the personal devices and could attempt ARP spoofing or direct connections to them. Whether the router isolates clients from each other was not tested.
+
+Recommendation: place IoT and camera devices on a separate SSID, VLAN or guest network with client isolation. Keep their firmware updated and confirm none is port-forwarded to the internet. Identify `.2` and `.8` from the router's lease table so that every device on the network is accounted for.
+
+### SEC-06: Hosts discoverable by ARP sweep
+
+| Field | Detail |
+| :--- | :--- |
+| Severity | Informational |
+| Status | Observed |
+| Evidence | Sections 5.2 and 5.3 |
+
+Any device on the segment can enumerate the others with ARP, and this cannot be switched off on a shared segment because Ethernet and Wi-Fi need ARP to work. Blocking ICMP does not hide a host from an ARP sweep. Segmentation (SEC-05) limits who can see whom. On managed switches, dynamic ARP inspection also helps. No separate action is needed for a home network.
+
+### What is already working
+
+- A ModSecurity WAF sits in front of the website.
+- All four registrar lock statuses are set, and WHOIS privacy is on.
+- HTTP redirects to HTTPS, and the site serves HTTP/2.
+- The Apache banner omits its version, and the session cookie carries the Secure and HttpOnly flags.
+- Five of the 11 LAN hosts use randomized MAC addresses.
 
 ---
 
-### 2.4 Zenmap Network Topology
+## 7. Limitations
 
-Zenmap's radial topology visualization maps the discovered hosts relative to the scanning node (`localhost`), confirming network reachability and one-hop adjacency for all 11 hosts:
-
-![Zenmap Topology](./PM5/.png)
-
-- **Topology Type:** Star/Radial — all hosts are one hop from the scanner, confirming flat Layer 2 network (no inter-VLAN routing observed).
-- **Central Node:** `localhost` (scanning host)
-- **Perimeter Nodes:** All 11 discovered hosts arranged in radial distribution.
-- **Implication:** Flat network architecture means any compromised host has direct Layer 2 adjacency to all other hosts — enabling ARP spoofing, lateral movement, and broadcast-domain attacks without routing constraints.
+- The results are a single snapshot from one vantage point in September 2026.
+- No port scanning, vulnerability scanning or exploitation was done, so version-based observations are unvalidated.
+- WhatWeb and wafw00f are signature based and can be wrong, as the Bootstrap value in section 4.2 shows.
+- Response headers were read from a HEAD request only.
+- DMARC, DKIM and REST API user listing were not checked. Appendix A shows how.
+- The LAN sweep sees only devices that answered ARP at the time of the scan. Sleeping or offline devices may be missing. Device roles are inferred from OUI vendors.
+- Phase 1 was executed in Kali Linux, whereas Phase 2 discovery was executed on the Windows host.
+- Screenshots and raw output files are in the evidence repository. The last three octets of LAN MAC addresses are masked in this report.
 
 ---
 
-## 🎯 Findings, Risk Assessment & Remediation Matrix
+## 8. Conclusion
 
-| Finding ID | Exposure / Observation | Real-World Risk | Severity | Recommended Remediation |
-| :---: | :--- | :--- | :---: | :--- |
-| **SEC-01** | **Exposed REST API Endpoints**<br>`/wp-json/wp/v2/` reachable | Unauthenticated enumeration of valid usernames and site structure. | 🟡 **Medium** | Restrict unauthenticated access to `/wp-json/wp/v2/users` via security plugin or `functions.php` filter. |
-| **SEC-02** | **Permissive SPF Policy (`~all`)**<br>No DMARC record identified | Enables domain spoofing and phishing attacks targeting brand reputation. | 🟡 **Medium** | Enforce hardfail (`-all`) in SPF TXT record and deploy a DMARC policy starting at `p=quarantine`. |
-| **SEC-03** | **Missing Browser Hardening Headers**<br>No HSTS, CSP, or `X-Frame-Options` | Increases susceptibility to clickjacking, MIME sniffing, and SSL stripping. | 🟡 **Medium** | Deploy `Strict-Transport-Security`, `Content-Security-Policy`, and `X-Frame-Options` in `.htaccess` or reverse proxy. |
-| **SEC-04** | **Software Version Leakage**<br>WP `7.1.1`, WAF vendor, BIND `9.16.23` | Facilitates targeted exploit research and custom payload tuning for WAF bypass. | 🟢 **Low** | Suppress `wp_generator` meta tags, configure BIND `version "not disclosed";`, and mask server headers. |
-| **SEC-05** | **Flat Internal Subnet Architecture**<br>11 live adjacent hosts on `/24` | Lack of Layer 2 isolation allows unrestricted ARP spoofing and lateral movement. | 🟡 **Medium** | Segment sensitive workstations and servers into distinct VLANs with restrictive inter-VLAN ACLs. |
-| **SEC-06** | **Unauthenticated Ping Sweep Visibility**<br>All internal lab hosts respond to ICMP/ARP | Aids malicious actors in rapid network mapping and target identification. | 🟢 **Low** | Restrict ICMP response at the host firewall level where operational monitoring allows. |
+The external footprint of `networkwalks.com` is typical for a WordPress site on shared hosting. It has protective controls in place (WAF, registrar locks, HTTPS) and several gaps that are cheap to close: an enforced DMARC policy, four response headers and a hidden generator tag. The private network is small and ordinary, with one item to act on, which is separating IoT-class devices from personal ones. The next step would be to run the checks in Appendix A, then move to port and service scanning under the same authorization.
+
 ---
 
-## 📁 Artifact & Evidence Repository
+## Appendix A: Follow-up checks
 
-### Phase 1 — External Reconnaissance (`./PM1/`)
+These commands close the gaps listed in section 7. Run them only under the same authorization as the original work.
+
+```bash
+# Is a DMARC policy published?
+dig +short TXT _dmarc.networkwalks.com
+
+# Current SPF and other TXT records
+dig +short TXT networkwalks.com
+
+# Security headers on a normal GET request
+curl -s -D - -o /dev/null [https://networkwalks.com](https://networkwalks.com) | grep -iE 'strict-transport|content-security|x-frame|x-content-type|referrer-policy'
+
+# Does the REST API list users? One request only.
+curl -s "[https://networkwalks.com/wp-json/wp/v2/users?per_page=1](https://networkwalks.com/wp-json/wp/v2/users?per_page=1)" | head -c 300
+```
+
+---
+
+## Appendix B: Evidence repository
+
+### Phase 1: External reconnaissance (`./PM1/`)
 
 | # | Artifact | Type | Path |
 | :---: | :--- | :--- | :--- |
@@ -383,26 +508,22 @@ Zenmap's radial topology visualization maps the discovered hosts relative to the
 | 11 | dnsrecon raw output | Text log | [`dnsrecon Results.txt`](./PM1/Output%20.txt/dnsrecon%20Results.txt) |
 | 12 | dnsrecon terminal screenshot | Screenshot | [`dnsrecon Results.png`](./PM1/Images/dnsrecon%20Results.png) |
 
-### Phase 2 — Internal Network Discovery (`./PM5/`)
+### Phase 2: Network discovery (`./PM5/`)
 
 | # | Artifact | Type | Path |
 | :---: | :--- | :--- | :--- |
-| 13 | ifconfig terminal screenshot | Screenshot | [`ifconfig.png`](./PM5/ifconfig.png) |
+| 13 | Windows ipconfig terminal screenshot | Screenshot | [`ipconfig.png`](./PM5/ipconfig.png) |
 | 14 | IP and MAC address inventory | Text log | [`IP and MAC Address List.txt`](./PM5/IP%20and%20MAC%20Address%20List.txt) |
-| 15 | Zenmap radial topology diagram | Image (PNG) | [`Topology.png`](./PM5/.png) |
-| 16 | Zenmap topology export | PDF | [`Topology.pdf`](./PM5/.pdf) |
+| 15 | Zenmap radial topology diagram | Image (PNG) | [`Topology.png`](./PM5/Topology.png) |
+| 16 | Zenmap topology export | PDF | [`Topology.pdf`](./PM5/Topology.pdf) |
 
 ---
 
-## 👤 Author
+## Author
 
-**Ali Abbas Qazi**
-
-*Lead Pentester / Security Analyst*
+Ali Abbas Qazi, Security Analyst
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-ali--abbas--qazi-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/ali-abbas-qazi/)
 [![GitHub](https://img.shields.io/badge/GitHub-Ali--Abbas--Qazi-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Ali-Abbas-Qazi)
 
----
-
-<p align="center"><sub>This report was generated as part of a structured penetration testing and security assessment engagement. All findings are subject to the scope and authorization constraints defined at the outset of the engagement. © 2026 Ali Abbas Qazi. All rights reserved.</sub></p>
+<p align="center"><sub>This report was produced as part of a structured security assessment exercise. Findings are limited to the scope and authorization defined in section 2. © 2026 Ali Abbas Qazi.</sub></p>
