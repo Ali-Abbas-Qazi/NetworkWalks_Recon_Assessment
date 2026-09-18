@@ -352,85 +352,16 @@ Zenmap's radial topology visualization maps the discovered hosts relative to the
 
 ---
 
-## 🎯 Risk Analysis & Threat Modeling Matrix
+## 🎯 Findings, Risk Assessment & Remediation Matrix
 
-| Finding ID | Identified Exposure / Vulnerability | Evidence / Log Ref | Threat Scenario | Risk Level |
-| :---: | :--- | :--- | :--- | :---: |
-| **F-01** | WordPress version `7.1.1` publicly disclosed via `MetaGenerator` | WhatWeb output | CVE enumeration, targeted exploit delivery against known WP vulnerabilities | 🔴 **High** |
-| **F-02** | WordPress REST API (`/wp-json/`) publicly accessible | `curl -I` `link` header | Unauthenticated user enumeration, content extraction, plugin endpoint probing | 🔴 **High** |
-| **F-03** | BIND version `9.16.23-RH` disclosed on both authoritative nameservers | dnsrecon output | Direct CVE lookup, DNS cache poisoning, denial-of-service against DNS infrastructure | 🔴 **High** |
-| **F-04** | Missing critical security headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options) | `curl -I` response | SSL stripping (no HSTS), clickjacking (no X-Frame-Options), XSS escalation (no CSP), MIME sniffing | 🔴 **High** |
-| **F-05** | WordPress Download Manager `3.3.58` version exposed | WhatWeb output | Plugin-specific exploits: path traversal, arbitrary file upload, authentication bypass | 🟡 **Medium** |
-| **F-06** | SPF record uses `~all` softfail; no DMARC record detected | dnsrecon TXT records | Email spoofing, phishing campaigns impersonating `@networkwalks.com` | 🟡 **Medium** |
-| **F-07** | MX and web server co-hosted on single IP (`192.232.216.135`) | dnsrecon MX + nslookup A record | Service co-dependency; web server compromise exposes mail, and vice versa | 🟡 **Medium** |
-| **F-08** | DNSSEC not implemented (zone unsigned) | WHOIS + dnsrecon | DNS response forgery, cache poisoning, man-in-the-middle via DNS manipulation | 🟡 **Medium** |
-| **F-09** | WAF identity disclosed (ModSecurity / SpiderLabs) | wafw00f output | WAF bypass research using known ModSecurity/CRS evasion techniques | 🟡 **Medium** |
-| **F-10** | cPanel SRV autodiscovery records publicly enumerable | dnsrecon SRV records | cPanel/WHM/Webmail login portal discovery, brute-force targeting | 🟡 **Medium** |
-| **F-11** | Contact email `info@networkwalks.com` publicly exposed | WhatWeb output | Phishing, social engineering, credential stuffing, OSINT pivot | 🟢 **Low** |
-| **F-12** | Domain privacy proxy (Domains By Proxy, LLC) in use | WHOIS output | Registrant identity shielded — informational; proxy provider still identifiable | 🟢 **Low** |
-| **F-13** | Flat Layer 2 subnet with 11 live hosts, no VLAN segmentation observed | Zenmap ping sweep + topology | ARP spoofing, lateral movement, broadcast-domain attacks across all hosts | 🟡 **Medium** |
-| **F-14** | Multiple hosts using randomized/locally-administered MAC addresses | IP/MAC inventory | Complicates static device tracking but does not prevent network attacks | 🟢 **Low** |
-
-> **Important Distinction:** Findings F-01 through F-04 represent **high-severity attack surface exposures** that directly enable exploit development or reduce exploit complexity. Findings F-11, F-12, and F-14 are **informational disclosures** that support OSINT and reconnaissance chaining but do not independently constitute exploitable vulnerabilities.
-
----
-
-## 🛡️ Defensive Hardening & Remediation Roadmap
-
-### Tier 1: Perimeter & CMS Hardening
-
-| # | Remediation Action | Addresses Finding |
-| :---: | :--- | :---: |
-| 1 | **Suppress WordPress version disclosure** — Remove the `MetaGenerator` tag by adding `remove_action('wp_head', 'wp_generator');` to `functions.php`. Strip version query strings from enqueued scripts/styles. | F-01 |
-| 2 | **Restrict WordPress REST API** — Disable unauthenticated access to `/wp-json/wp/v2/users/` and sensitive endpoints via plugin (e.g., Disable REST API) or custom `rest_authentication_errors` filter. | F-02 |
-| 3 | **Update or hide plugin versions** — Ensure WordPress Download Manager is on latest release; remove version metadata from public-facing output. | F-05 |
-| 4 | **Implement missing security headers** — Deploy the following response headers via `.htaccess` or server configuration: | F-04 |
-
-```apache
-Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-Header always set X-Content-Type-Options "nosniff"
-Header always set X-Frame-Options "DENY"
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline';"
-Header always set Referrer-Policy "strict-origin-when-cross-origin"
-```
-
-| # | Remediation Action | Addresses Finding |
-| :---: | :--- | :---: |
-| 5 | **Remove or obfuscate email addresses** — Replace direct `mailto:` links with contact forms or JavaScript-encoded addresses to prevent harvesting. | F-11 |
-
----
-
-### Tier 2: DNS & Mail Infrastructure Hygiene
-
-| # | Remediation Action | Addresses Finding |
-| :---: | :--- | :---: |
-| 6 | **Harden SPF to `-all` (hardfail)** — Change `~all` to `-all` in the TXT record to enforce strict rejection of unauthorized senders. | F-06 |
-| 7 | **Deploy DMARC policy** — Add a DMARC TXT record: `v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@networkwalks.com; pct=100;` and progress toward `p=reject`. | F-06 |
-| 8 | **Implement DNSSEC** — Sign the zone via registrar/hosting provider to prevent DNS cache poisoning and response forgery. | F-08 |
-| 9 | **Suppress BIND version disclosure** — Add `version "not disclosed";` to `named.conf` `options` block on both nameservers. | F-03 |
-| 10 | **Separate mail and web services** — Migrate MX to a dedicated mail server or managed email provider (Google Workspace, Microsoft 365) to eliminate co-hosting risk. | F-07 |
-
----
-
-### Tier 3: Perimeter Defense & WAF Tuning
-
-| # | Remediation Action | Addresses Finding |
-| :---: | :--- | :---: |
-| 11 | **Harden ModSecurity configuration** — Suppress WAF identity headers/responses; configure `SecServerSignature` to a generic value. Ensure OWASP CRS is at latest version with Paranoia Level ≥ 2. | F-09 |
-| 12 | **Remove or restrict cPanel autodiscovery SRV records** — If autodiscovery is not required for external clients, remove `_autodiscover._tcp` SRV records from public DNS. Restrict cPanel/WHM/Webmail access to IP whitelists. | F-10 |
-| 13 | **Deploy a CDN/reverse proxy** (e.g., Cloudflare) — Shield the origin IP (`192.232.216.135`), provide DDoS mitigation, and add an opaque TLS termination layer. | F-01, F-04 |
-
----
-
-### Tier 4: Local Subnet Hardening
-
-| # | Remediation Action | Addresses Finding |
-| :---: | :--- | :---: |
-| 14 | **Enable Dynamic ARP Inspection (DAI)** — Configure DAI on managed switches to prevent ARP spoofing and man-in-the-middle attacks within the flat L2 domain. | F-13 |
-| 15 | **Implement 802.1X port-based authentication** — Require device authentication (RADIUS/EAP) before granting network access; isolate unauthenticated devices to a quarantine VLAN. | F-13 |
-| 16 | **Segment the subnet with VLANs** — Break the flat `/24` into functional VLANs (e.g., workstations, servers, IoT/unknown devices) with inter-VLAN ACLs to limit lateral movement. | F-13 |
-| 17 | **Deploy unauthorized device monitoring** — Implement continuous asset discovery (e.g., NAC solution, scheduled `nmap` scans with alerting) to detect rogue devices joining the subnet. | F-13, F-14 |
-
+| Finding ID | Exposure / Observation | Real-World Risk | Severity | Recommended Remediation |
+| :---: | :--- | :--- | :---: | :--- |
+| **SEC-01** | **Exposed REST API Endpoints**<br>`/wp-json/wp/v2/` reachable | Unauthenticated enumeration of valid usernames and site structure. | 🟡 **Medium** | Restrict unauthenticated access to `/wp-json/wp/v2/users` via security plugin or `functions.php` filter. |
+| **SEC-02** | **Permissive SPF Policy (`~all`)**<br>No DMARC record identified | Enables domain spoofing and phishing attacks targeting brand reputation. | 🟡 **Medium** | Enforce hardfail (`-all`) in SPF TXT record and deploy a DMARC policy starting at `p=quarantine`. |
+| **SEC-03** | **Missing Browser Hardening Headers**<br>No HSTS, CSP, or `X-Frame-Options` | Increases susceptibility to clickjacking, MIME sniffing, and SSL stripping. | 🟡 **Medium** | Deploy `Strict-Transport-Security`, `Content-Security-Policy`, and `X-Frame-Options` in `.htaccess` or reverse proxy. |
+| **SEC-04** | **Software Version Leakage**<br>WP `7.1.1`, WAF vendor, BIND `9.16.23` | Facilitates targeted exploit research and custom payload tuning for WAF bypass. | 🟢 **Low** | Suppress `wp_generator` meta tags, configure BIND `version "not disclosed";`, and mask server headers. |
+| **SEC-05** | **Flat Internal Subnet Architecture**<br>11 live adjacent hosts on `/24` | Lack of Layer 2 isolation allows unrestricted ARP spoofing and lateral movement. | 🟡 **Medium** | Segment sensitive workstations and servers into distinct VLANs with restrictive inter-VLAN ACLs. |
+| **SEC-06** | **Unauthenticated Ping Sweep Visibility**<br>All internal lab hosts respond to ICMP/ARP | Aids malicious actors in rapid network mapping and target identification. | 🟢 **Low** | Restrict ICMP response at the host firewall level where operational monitoring allows. |
 ---
 
 ## 📁 Artifact & Evidence Repository
@@ -466,6 +397,7 @@ Header always set Referrer-Policy "strict-origin-when-cross-origin"
 ## 👤 Author
 
 **Ali Abbas Qazi**
+
 *Lead Pentester / Security Analyst*
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-ali--abbas--qazi-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/ali-abbas-qazi/)
