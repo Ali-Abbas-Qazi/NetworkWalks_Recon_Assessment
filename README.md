@@ -10,7 +10,7 @@ Attack surface enumeration for networkwalks.com and host discovery on a private 
 | :--- | :--- |
 | Report title | Reconnaissance and Network Discovery Assessment |
 | Version | 1.0 |
-| Author | Ali Abbas Qazi, Security Analyst |
+| Author | Ali Abbas Qazi, Cybersecurity Student |
 | Client | Networkwalks (written permission obtained for the external target) |
 | External target | `networkwalks.com` |
 | Internal target | Private network `192.168.1.0/24`, owned by the assessor |
@@ -133,7 +133,8 @@ Assessment:
 - All four registrar lock statuses are set, which protects against unauthorized transfer, update and deletion.
 - The DomainControl name servers appear in WHOIS but not in the live DNS results. They may be left over from earlier DNS hosting. This was not confirmed.
 
-![WHOIS Results](./PM1/Images/Whois%20Results.png)
+<img width="1380" height="864" alt="Whois Results" src="https://github.com/user-attachments/assets/12bfb210-1c86-4c2c-ab7d-37749bff4808" />
+
 
 ### 4.2 Web application fingerprinting
 
@@ -163,7 +164,8 @@ Assessment:
 - `info@networkwalks.com` is a published contact address. It is worth knowing about for phishing awareness and is not a vulnerability.
 - The session cookie has the Secure and HttpOnly flags, which is correct.
 
-![WhatWeb Results](./PM1/Images/Whatweb%20Results.png)
+<img width="1380" height="864" alt="Whatweb Results" src="https://github.com/user-attachments/assets/e565cef2-4dd0-4f49-bd9c-a45dd50100bb" />
+
 
 ### 4.3 Forward DNS resolution
 
@@ -183,7 +185,8 @@ Assessment:
 - The address fits the HostGator and Endurance fingerprints seen in section 4.4. Ownership of the IP block was not checked separately.
 - Shared hosting usually puts several sites on one address. A reverse IP lookup would show them. That was not run because those sites are out of scope.
 
-![nslookup Results](./PM1/Images/nslookup%20Results.png)
+<img width="1380" height="864" alt="nslookup Results" src="https://github.com/user-attachments/assets/36b6a5c2-dac9-4f28-b578-8e4dbf1641fc" />
+
 
 ### 4.4 HTTP response headers
 
@@ -225,7 +228,8 @@ Assessment:
 - Four common security headers are absent (SEC-03). `curl -I` sends a HEAD request, and some servers add headers only to GET responses, so the result should be confirmed with a GET request (Appendix A).
 - The referrer policy is not a downgrade-only leak. It exposes the full URL, including any query string, to third-party HTTPS sites. `strict-origin-when-cross-origin` is a safer setting.
 
-![curl -I Results](./PM1/Images/curl%20-I%20Results.png)
+<img width="1380" height="864" alt="curl -I Results" src="https://github.com/user-attachments/assets/d3692563-4a58-40f0-9d23-e13efb7a3341" />
+
 
 ### 4.5 Web application firewall detection
 
@@ -246,7 +250,8 @@ Assessment:
 - WAF products are not expected to hide their identity, so being identified is not a weakness. It does tell an attacker which bypass techniques to research.
 - The ruleset (for example the OWASP Core Rule Set), its version and its tuning are unknown. wafw00f fingerprints are heuristic, and the ModSecurity result was not cross-checked with a second method.
 
-![wafw00f Results](./PM1/Images/wafw00f%20Results.png)
+<img width="1380" height="864" alt="wafw00f Results" src="https://github.com/user-attachments/assets/d9e90d91-1552-4bb6-af05-59e432218569" />
+
 
 ### 4.6 DNS record enumeration
 
@@ -282,7 +287,8 @@ Assessment:
 - The `_autodiscover._tcp` SRV records point to cPanel's own autodiscovery service, which is third-party infrastructure. They show that email for this domain is managed through cPanel. The eight addresses belong to cPanel and are out of scope.
 - The `google-site-verification` TXT record shows the domain has been verified with a Google service. It is informational.
 
-![dnsrecon Results](./PM1/Images/dnsrecon%20Results.png)
+<img width="1380" height="864" alt="dnsrecon Results" src="https://github.com/user-attachments/assets/da3c7094-6c79-46a4-aa83-70cb312b878a" />
+
 
 ---
 
@@ -313,7 +319,8 @@ Assessment:
 - Operating directly on the native host interface placed Zenmap within the same physical Layer 2 broadcast domain (`192.168.1.0/24`).
 - This direct attachment allowed Nmap to issue raw ARP requests across the local segment, enabling full MAC address extraction and hardware vendor profiling without being obscured by hypervisor virtual routing.
 
-![ipconfig Output](./PM5/ipconfig.png)
+<img width="1380" height="864" alt="ifconfig" src="https://github.com/user-attachments/assets/ade1fd75-a8a7-4f2e-ad0b-b67a69166d11" />
+
 
 ### 5.2 Host discovery scan
 
@@ -358,7 +365,8 @@ Assessment:
 
 ### 5.4 Zenmap topology
 
-![Zenmap Topology](./PM5/Topology.png)
+<img width="503" height="441" alt="png" src="https://github.com/user-attachments/assets/9feebc83-4c16-4ffd-94e6-91e1e6e3f808" />
+
 
 - Zenmap draws a radial graph with the scanning host (`localhost`, the Windows workstation) at the centre and the 11 hosts around it.
 - A ping scan collects no traceroute data, so Zenmap draws every host as directly attached to the scanner. The drawing is a display default and is not evidence about hop count or physical segmentation.
