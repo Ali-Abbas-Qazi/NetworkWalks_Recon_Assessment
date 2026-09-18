@@ -501,30 +501,29 @@ curl -s "[https://networkwalks.com/wp-json/wp/v2/users?per_page=1](https://netwo
 
 ### Phase 1: External reconnaissance (`./PM1/`)
 
-| # | Artifact | Type | Path |
+| # | Artifact | Type | Link / Path |
 | :---: | :--- | :--- | :--- |
-| 1 | WHOIS raw output | Text log | [`Whois Results.txt`](./PM1/Output%20.txt/Whois%20Results.txt) |
-| 2 | WHOIS terminal screenshot | Screenshot | [`Whois Results.png`](./PM1/Images/Whois%20Results.png) |
-| 3 | WhatWeb raw output | Text log | [`Whatweb Results.txt`](./PM1/Output%20.txt/Whatweb%20Results.txt) |
-| 4 | WhatWeb terminal screenshot | Screenshot | [`Whatweb Results.png`](./PM1/Images/Whatweb%20Results.png) |
-| 5 | nslookup raw output | Text log | [`nslookup Results.txt`](./PM1/Output%20.txt/nslookup%20Results.txt) |
-| 6 | nslookup terminal screenshot | Screenshot | [`nslookup Results.png`](./PM1/Images/nslookup%20Results.png) |
-| 7 | curl -I raw output | Text log | [`curl -I Results.txt`](./PM1/Output%20.txt/curl%20-I%20Results.txt) |
-| 8 | curl -I terminal screenshot | Screenshot | [`curl -I Results.png`](./PM1/Images/curl%20-I%20Results.png) |
-| 9 | wafw00f raw output | Text log | [`wafw00f Results.txt`](./PM1/Output%20.txt/wafw00f%20Results.txt) |
-| 10 | wafw00f terminal screenshot | Screenshot | [`wafw00f Results.png`](./PM1/Images/wafw00f%20Results.png) |
-| 11 | dnsrecon raw output | Text log | [`dnsrecon Results.txt`](./PM1/Output%20.txt/dnsrecon%20Results.txt) |
-| 12 | dnsrecon terminal screenshot | Screenshot | [`dnsrecon Results.png`](./PM1/Images/dnsrecon%20Results.png) |
+| 1 | WHOIS raw output | Text log | [`Whois Results.txt`](https://github.com/Ali-Abbas-Qazi/NETWORKWALKS-Ali-Abbas-Qazi-B083-WK2-PENTESTING-TESTING-REPORT/blob/main/PM1/Output%20.txt/Whois%20Results.txt) |
+| 2 | WHOIS terminal screenshot | Screenshot | [View Asset (Image)](https://github.com/user-attachments/assets/12bfb210-1c86-4c2c-ab7d-37749bff4808) |
+| 3 | WhatWeb raw output | Text log | [`Whatweb Results.txt`](https://github.com/Ali-Abbas-Qazi/NETWORKWALKS-Ali-Abbas-Qazi-B083-WK2-PENTESTING-TESTING-REPORT/blob/main/PM1/Output%20.txt/Whatweb%20Results.txt) |
+| 4 | WhatWeb terminal screenshot | Screenshot | [View Asset (Image)](https://github.com/user-attachments/assets/e565cef2-4dd0-4f49-bd9c-a45dd50100bb) |
+| 5 | nslookup raw output | Text log | [`nslookup Results.txt`](https://github.com/Ali-Abbas-Qazi/NETWORKWALKS-Ali-Abbas-Qazi-B083-WK2-PENTESTING-TESTING-REPORT/blob/main/PM1/Output%20.txt/nslookup%20Results.txt) |
+| 6 | nslookup terminal screenshot | Screenshot | [View Asset (Image)](https://github.com/user-attachments/assets/36b6a5c2-dac9-4f28-b578-8e4dbf1641fc) |
+| 7 | curl -I raw output | Text log | [`curl -I Results.txt`](https://github.com/Ali-Abbas-Qazi/NETWORKWALKS-Ali-Abbas-Qazi-B083-WK2-PENTESTING-TESTING-REPORT/blob/main/PM1/Output%20.txt/curl%20-I%20Results.txt) |
+| 8 | curl -I terminal screenshot | Screenshot | [View Asset (Image)](https://github.com/user-attachments/assets/d3692563-4a58-40f0-9d23-e13efb7a3341) |
+| 9 | wafw00f raw output | Text log | [`wafw00f Results.txt`](https://github.com/Ali-Abbas-Qazi/NETWORKWALKS-Ali-Abbas-Qazi-B083-WK2-PENTESTING-TESTING-REPORT/blob/main/PM1/Output%20.txt/wafw00f%20Results.txt) |
+| 10 | wafw00f terminal screenshot | Screenshot | [View Asset (Image)](https://github.com/user-attachments/assets/d9e90d91-1552-4bb6-af05-59e432218569) |
+| 11 | dnsrecon raw output | Text log | [`dnsrecon Results.txt`](https://github.com/Ali-Abbas-Qazi/NETWORKWALKS-Ali-Abbas-Qazi-B083-WK2-PENTESTING-TESTING-REPORT/blob/main/PM1/Output%20.txt/dnsrecon%20Results.txt) |
+| 12 | dnsrecon terminal screenshot | Screenshot | [View Asset (Image)](https://github.com/user-attachments/assets/da3c7094-6c79-46a4-aa83-70cb312b878a) |
 
 ### Phase 2: Network discovery (`./PM5/`)
 
-| # | Artifact | Type | Path |
+| # | Artifact | Type | Link / Path |
 | :---: | :--- | :--- | :--- |
-| 13 | Windows ipconfig terminal screenshot | Screenshot | [`ipconfig.png`](./PM5/ipconfig.png) |
-| 14 | IP and MAC address inventory | Text log | [`IP and MAC Address List.txt`](./PM5/IP%20and%20MAC%20Address%20List.txt) |
-| 15 | Zenmap radial topology diagram | Image (PNG) | [`Topology.png`](./PM5/Topology.png) |
-| 16 | Zenmap topology export | PDF | [`Topology.pdf`](./PM5/Topology.pdf) |
-
+| 13 | Windows ipconfig terminal screenshot | Screenshot | [View Asset (Image)](https://github.com/user-attachments/assets/ade1fd75-a8a7-4f2e-ad0b-b67a69166d11) |
+| 14 | IP and MAC address inventory | Text log | [`IP and MAC Address List.txt`](https://github.com/Ali-Abbas-Qazi/NETWORKWALKS-Ali-Abbas-Qazi-B083-WK2-PENTESTING-TESTING-REPORT/blob/main/PM5/IP%20and%20MAC%20Address%20List.txt) |
+| 15 | Zenmap radial topology diagram | Image (PNG) | [View Asset (Image)](https://github.com/user-attachments/assets/9feebc83-4c16-4ffd-94e6-91e1e6e3f808) |
+| 16 | Zenmap topology export | PDF | [`Topology.pdf`](https://github.com/Ali-Abbas-Qazi/NETWORKWALKS-Ali-Abbas-Qazi-B083-WK2-PENTESTING-TESTING-REPORT/blob/main/PM5/Topology.pdf) |
 ---
 
 ## Author
